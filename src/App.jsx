@@ -8,6 +8,7 @@ import {
   MailX,
   FileText,
 } from "lucide-react"
+import { auth, db } from "./firebase"
 
 function App() {
 
@@ -227,6 +228,9 @@ function App() {
     }
     return 0;
   });
+
+  console.log("Firebase Auth:", auth);
+  console.log("Firebase Database:", db);
 
   return (
     <div className="App">
