@@ -1,5 +1,8 @@
 import "./App.css"
 import { useState, useEffect } from "react"
+import Login from "./Login"
+import { onAuthStateChanged } from "firebase/auth"
+import { signOut } from "firebase/auth"
 import {
   LayoutDashboard,
   Mail,
@@ -9,8 +12,61 @@ import {
   FileText,
 } from "lucide-react"
 import { auth, db } from "./firebase"
+import { doc, getDoc } from "firebase/firestore"
+
+const ADMIN_UID = "yAktNyRjayXwYRAK2bVx3b6eGVr2";
 
 function App() {
+
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [userRole, setUserRole] = useState(null);
+  const [roleLoading, setRoleLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setAuthLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const loadUserRole = async () => {
+      if (!currentUser) {
+        setUserRole(null);
+        setRoleLoading(false);
+        return;
+      }
+
+      if (currentUser.uid === ADMIN_UID) {
+        setUserRole("admin");
+        setRoleLoading(false);
+        return;
+      }
+
+      try {
+        const userDoc = await getDoc(
+          doc(db, "users", currentUser.uid)
+        );
+
+        if (userDoc.exists() && userDoc.data().role === "viewer") {
+          setUserRole("viewer");
+        } else {
+          setUserRole(null);
+        }
+      } catch (error) {
+        console.error("Error loading user role:", error);
+        setUserRole(null);
+      } finally {
+        setRoleLoading(false);
+      }
+    };
+
+    setRoleLoading(true);
+    loadUserRole();
+  }, [currentUser]);
 
   const [formData, setFormData] = useState({
     companyName: "",
@@ -191,6 +247,14 @@ function App() {
     setEditingId(email.id); 
   };
 
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Logout Error:", error);
+    }
+  };
+
   const filteredEmails = emails.filter((email) => {
     const matchesSearch =
       email.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -232,10 +296,33 @@ function App() {
   console.log("Firebase Auth:", auth);
   console.log("Firebase Database:", db);
 
+  if (authLoading || roleLoading) {
+    return <p>Loading...</p>;
+  }
+
+  if (!currentUser) {
+    return <Login />;
+  }
+
+  if (userRole === null) {
+    return (
+      <div>
+        <h2>Access Denied</h2>
+        <p>
+          Your account has not been approved.
+          Contact the administrator.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="App">
       <aside className="sidebar">
         <h2>Email Tracker</h2>
+        <button className="logout-btn" onClick={handleLogout}>
+          Logout
+        </button>
         <nav>
           <p
             onClick={() => setActivePage("Dashboard")}
@@ -322,118 +409,121 @@ function App() {
           <>
             <section className="email-form-section">
 
-              <h2>Add New Email</h2>
+              {userRole === "admin" && (
+                <>
+                  <h2>Add New Email</h2>
 
-              <form className="email-form" onSubmit={handleSubmit}>
+                  <form className="email-form" onSubmit={handleSubmit}>
 
-                <div className="form-group">
-                  <label>Company Name</label>
-                  <input
-                    type="text"
-                    name="companyName"
-                    value={formData.companyName}
-                    onChange={handleChange}
-                    placeholder="Enter company name"
-                    required
-                  />
-                </div>
+                    <div className="form-group">
+                      <label>Company Name</label>
+                      <input
+                        type="text"
+                        name="companyName"
+                        value={formData.companyName}
+                        onChange={handleChange}
+                        placeholder="Enter company name"
+                        required
+                      />
+                    </div>
 
-                <div className="form-group">
-                  <label>Email Address</label>
-                  <input
-                    type="email"
-                    name="emailAddress"
-                    value={formData.emailAddress}
-                    onChange={handleChange}
-                    placeholder="Enter email address"
-                    required
-                  />
-                </div>
+                    <div className="form-group">
+                      <label>Email Address</label>
+                      <input
+                        type="email"
+                        name="emailAddress"
+                        value={formData.emailAddress}
+                        onChange={handleChange}
+                        placeholder="Enter email address"
+                        required
+                      />
+                    </div>
 
-                <div className="form-group">
-                  <label>Email Subject</label>
-                  <input
-                    type="text"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    placeholder="Enter e-mail subject"
-                    required
-                  />
-                </div>
+                    <div className="form-group">
+                      <label>Email Subject</label>
+                      <input
+                        type="text"
+                        name="subject"
+                        value={formData.subject}
+                        onChange={handleChange}
+                        placeholder="Enter e-mail subject"
+                        required
+                      />
+                    </div>
 
-                <div className="form-group">
-                  <label>Date Sent</label>
-                  <input
-                    type="date"
-                    name="dateSent"
-                    value={formData.dateSent}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
+                    <div className="form-group">
+                      <label>Date Sent</label>
+                      <input
+                        type="date"
+                        name="dateSent"
+                        value={formData.dateSent}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
 
-                <div className="form-group">
-                  <label>Follow-up Date</label>
-                  <input
-                    type="date"
-                    name="followUpDate"
-                    value={formData.followUpDate}
-                    onChange={handleChange}
-                  />
-                </div>
+                    <div className="form-group">
+                      <label>Follow-up Date</label>
+                      <input
+                        type="date"
+                        name="followUpDate"
+                        value={formData.followUpDate}
+                        onChange={handleChange}
+                      />
+                    </div>
 
-                <div className="form-group">
-                  <label>Status</label>
-                  <select
-                    name="status"
-                    value={formData.status}
-                    onChange={handleChange}
-                  >
-                    <option value="Pending">Pending</option>
-                    <option value="Received">Received</option>
-                    <option value="Rejected">Rejected</option>
-                    <option value="Selected">Selected</option>
-                    <option value="No Response">No Response</option>
-                  </select>
-                </div>
+                    <div className="form-group">
+                      <label>Status</label>
+                      <select
+                        name="status"
+                        value={formData.status}
+                        onChange={handleChange}
+                      >
+                        <option value="Pending">Pending</option>
+                        <option value="Received">Received</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Selected">Selected</option>
+                        <option value="No Response">No Response</option>
+                      </select>
+                    </div>
 
-                <div className="form-group">
-                  <label>Remarks</label>
-                  <textarea
-                    name="remarks"
-                    value={formData.remarks}
-                    onChange={handleChange}
-                    placeholder="Enter additional details"
-                    rows="3"
-                  ></textarea>
-                </div>
+                    <div className="form-group">
+                      <label>Remarks</label>
+                      <textarea
+                        name="remarks"
+                        value={formData.remarks}
+                        onChange={handleChange}
+                        placeholder="Enter additional details"
+                        rows="3"
+                      ></textarea>
+                    </div>
 
-                <button type="submit">
-                  {editingId !== null ? 'Update Email' : 'Save Email'}
-                </button>
+                    <button type="submit">
+                      {editingId !== null ? 'Update Email' : 'Save Email'}
+                    </button>
 
-                {editingId !== null && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingId(null);
-                      setFormData({
-                        companyName: '',
-                        emailAddress: '',
-                        subject: '',
-                        dateSent: '',
-                        status: 'Pending',
-                        remarks: ''
-                      });
-                    }}
-                  >
-                    Cancel
-                  </button>
-                )}
+                    {editingId !== null && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(null);
+                          setFormData({
+                            companyName: '',
+                            emailAddress: '',
+                            subject: '',
+                            dateSent: '',
+                            status: 'Pending',
+                            remarks: ''
+                          });
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    )}
 
-              </form>
-
+                  </form>
+                </>
+              )}
             </section>
           </>
         )}
@@ -510,18 +600,22 @@ function App() {
                           </td>
                           <td>
                             <div className="action-buttons">
-                              <button
-                                className="edit-btn"
-                                onClick={() => handleEdit(email)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                className="delete-btn"
-                                onClick={() => handleDelete(email.id)}
-                              >
-                                Delete
-                              </button>
+                              {userRole === "admin" && (
+                                <>
+                                  <button
+                                    className="edit-btn"
+                                    onClick={() => handleEdit(email)}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    className="delete-btn"
+                                    onClick={() => handleDelete(email.id)}
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -567,18 +661,22 @@ function App() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          <button 
-                            className="edit-btn"
-                            onClick={() => handleEdit(email)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="delete-btn"
-                            onClick={() => handleDelete(email.id)}
-                          >
-                            Delete
-                          </button>
+                          {userRole === "admin" && (
+                            <>
+                              <button 
+                                className="edit-btn"
+                                onClick={() => handleEdit(email)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className="delete-btn"
+                                onClick={() => handleDelete(email.id)}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -622,18 +720,22 @@ function App() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          <button 
-                            className="edit-btn"
-                            onClick={() => handleEdit(email)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="delete-btn"
-                            onClick={() => handleDelete(email.id)}
-                          >
-                            Delete
-                          </button>
+                          {userRole === "admin" && (
+                            <>
+                              <button 
+                                className="edit-btn"
+                                onClick={() => handleEdit(email)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className="delete-btn"
+                                onClick={() => handleDelete(email.id)}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -677,18 +779,22 @@ function App() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          <button 
-                            className="edit-btn"
-                            onClick={() => handleEdit(email)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="delete-btn"
-                            onClick={() => handleDelete(email.id)}
-                          >
-                            Delete
-                          </button>
+                          {userRole === "admin" && (
+                            <>
+                              <button 
+                                className="edit-btn"
+                                onClick={() => handleEdit(email)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className="delete-btn"
+                                onClick={() => handleDelete(email.id)}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
