@@ -12,7 +12,16 @@ import {
   FileText,
 } from "lucide-react"
 import { auth, db } from "./firebase"
-import { doc, getDoc } from "firebase/firestore"
+import {
+  doc, 
+  getDoc,
+  collection,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot
+} from "firebase/firestore"
 
 const ADMIN_UID = "yAktNyRjayXwYRAK2bVx3b6eGVr2";
 
@@ -22,6 +31,7 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [userRole, setUserRole] = useState(null);
   const [roleLoading, setRoleLoading] = useState(true);
+  const [emailsLoading, setEmailsLoading] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -68,6 +78,34 @@ function App() {
     loadUserRole();
   }, [currentUser]);
 
+  useEffect(() => {
+    if (!currentUser || !userRole) return;
+
+    setEmailsLoading(true);
+
+    const emailsRef = collection(db, "emails");
+
+    const unsubscribe = onSnapshot(
+      emailsRef,
+      (snapshot) => {
+        const loadedEmails = snapshot.docs.map((item) => ({
+          ...item.data()
+        }));
+
+        setEmails(loadedEmails);
+        setEmailsLoading(false);
+      },
+      (error) => {
+        console.error("Error loading Firestore emails:", error);
+        alert("Error loading email records!");
+        setEmailsLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+
+  }, [currentUser, userRole]);
+
   const [formData, setFormData] = useState({
     companyName: "",
     emailAddress: "",
@@ -94,11 +132,13 @@ function App() {
   const [activePage, setActivePage] = useState("Dashboard");
 
   useEffect(() => {
-    localStorage.setItem(
-      "emails",
-      JSON.stringify(emails)
-    );
-  }, [emails]);
+    if (!emailsLoading && currentUser) {
+      localStorage.setItem(
+        "emails",
+        JSON.stringify(emails)
+      );
+    }
+  }, [emails, emailsLoading, currentUser]);
   
   const [editingId, setEditingId] = useState(null);
 
@@ -111,39 +151,53 @@ function App() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (editingId !== null) {
-      setEmails((prev) =>
-        prev.map((email) =>
-          email.id === editingId
-            ? { ...formData, id: editingId }
-            : email
-        )
-      );
 
-      alert("Email Record Updated Successfully!");
+    try {
+      if (editingId !== null) {
+        const updatedEmail = {
+          ...formData,
+          id: editingId
+        };
 
-    } else {
-      setEmails((prev) => [
-        ...prev,
-        { ...formData, id: Date.now() }
-      ]);
+        await updateDoc(
+          doc(db, "emails", String(editingId)),
+          updatedEmail
+        );
 
-      alert("Email Record Saved Successfully!");
+        alert("Email Record Updated Successfully!");
+
+      } else {
+        const newEmail = {
+          ...formData,
+          id: Date.now()
+        };
+
+        await setDoc(
+          doc(db, "emails", String(newEmail.id)),
+          newEmail
+        );
+
+        alert("Email Record Saved Successfully!");
+      }
+
+      setFormData({
+        companyName: "",
+        emailAddress: "",
+        subject: "",
+        dateSent: "",
+        followUpDate: "",
+        status: "Pending",
+        remarks: ""
+      });
+
+      setEditingId(null);
+
+    } catch (error) {
+      console.error("Error saving email:", error);
+      alert("Email could not be saved. Please try again!");
     }
-
-    setFormData({
-      companyName: "",
-      emailAddress: "",
-      subject: "",
-      dateSent: "",
-      followUpDate: "",
-      status: "Pending",
-      remarks: ""
-    });
-
-    setEditingId(null);
   };
 
   const totalEmails = emails.length;
@@ -157,8 +211,15 @@ function App() {
     (email) => email.status === "No Response"
   ).length;
 
-  const handleDelete = (id) => {
-    setEmails((prev) => prev.filter((email) => email.id !== id));
+  const handleDelete = async (id) => {
+    try {
+      await deleteDoc(
+        doc(db, "emails", String(id))
+      );
+    } catch (error) {
+      console.error("Error deleting email:", error);
+      alert("Email could not be deleted. Please try again!");
+    }
   };
 
   const handleExport = () => {
@@ -314,6 +375,10 @@ function App() {
         </p>
       </div>
     );
+  }
+
+  if (emailsLoading) {
+    return <p>Loading Emails Records...</p>
   }
 
   return (
@@ -814,22 +879,26 @@ function App() {
             >
               Export to Excel
             </button>
-            <button
-              className="backup-btn"
-              onClick={handleBackup}
-            >
-              Download Backup
-            </button>
+            {userRole === "admin" && (
+              <>
+                <button
+                  className="backup-btn"
+                  onClick={handleBackup}
+                >
+                  Download Backup
+                </button>
 
-            <label className="restore-btn">
-              Restore Backup
-              <input
-                type="file"
-                accept=".json"
-                onChange={handleRestore}
-                hidden
-              />
-            </label>
+                <label className="restore-btn">
+                  Restore Backup
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={handleRestore}
+                    hidden
+                  />
+                </label>
+              </>
+            )}
             <div className="stats-container">
 
               <div className="stat-card">
