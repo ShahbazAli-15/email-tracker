@@ -28,6 +28,8 @@
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 .sidebar h2 {
   font-size: 22px;
@@ -360,7 +362,7 @@ table td:nth-child(5) {
 .logout-btn {
   width: 100%;
   padding: 11px 15px;
-  margin-top: 20px;
+  margin-top: auto;
   background-color: #dc2626;
   color: #ffffff;
   border: none;

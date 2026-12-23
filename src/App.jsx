@@ -385,9 +385,6 @@ function App() {
     <div className="App">
       <aside className="sidebar">
         <h2>Email Tracker</h2>
-        <button className="logout-btn" onClick={handleLogout}>
-          Logout
-        </button>
         <nav>
           <p
             onClick={() => setActivePage("Dashboard")}
@@ -432,6 +429,9 @@ function App() {
             Reports
           </p>
         </nav>
+        <button className="logout-btn" onClick={handleLogout}>
+          Logout
+        </button>
       </aside>
       <main className="main-content">
         

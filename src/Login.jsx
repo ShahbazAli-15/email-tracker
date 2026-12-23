@@ -1,11 +1,16 @@
 import "./Login.css";
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import {
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail
+} from "firebase/auth";
 import { auth } from "./firebase";
+import { Eye, EyeOff } from "lucide-react";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -24,6 +29,25 @@ function Login() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setError("Please enter your email address first.");
+      return;
+    }
+
+    try {
+      setError("");
+
+      await sendPasswordResetEmail(auth, email);
+
+      alert("Password reset link sent to your email!");
+
+    } catch (error) {
+      console.error("Password Reset Error:", error);
+      setError("Unable to send reset link. Please check your email.");
+    }
+  };
+
   return (
     <div className="login-container">
       <h2>Email Tracker Login</h2>
@@ -33,6 +57,8 @@ function Login() {
           <label>Email Address</label>
           <input
             type="email"
+            name="email"
+            autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -41,15 +67,34 @@ function Login() {
 
         <div>
           <label>Password</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div className="password-input-wrapper">
+            <input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className="password-toggle-btn"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
         </div>
 
         {error && <p className="error-message">{error}</p>}
+
+        <button
+          type="button"
+          className="forgot-password-btn"
+          onClick={handleForgotPassword}
+        >
+          Forgot Password?
+        </button>
 
         <button type="submit" disabled={loading}>
           {loading ? "Logging in..." : "Login"}

@@ -85,3 +85,52 @@
     padding: 25px;
   }
 }
+.forgot-password-btn {
+  background: none !important;
+  color: #2563eb !important;
+  border: none !important;
+  padding: 0 !important;
+  margin-top: -10px;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  text-align: right;
+  cursor: pointer;
+}
+
+.forgot-password-btn:hover {
+  color: #1d4ed8 !important;
+  text-decoration: underline;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-right: 45px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto !important;
+  padding: 5px !important;
+  margin: 0;
+  background: transparent !important;
+  color: #64748b !important;
+  border: none !important;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.password-toggle-btn:hover {
+  color: #2563eb !important;
+  background: transparent !important;
+}
