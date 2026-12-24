@@ -637,56 +637,58 @@ function App() {
                 {sortedEmails.length === 0 ? (
                   <p>No email records found.</p>
                 ) : (
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Company</th>
-                        <th>Email</th>
-                        <th>Subject</th>
-                        <th>Date</th>
-                        <th>Follow-up Date</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {sortedEmails.map((email) => (
-                        <tr key={email.id}>
-                          <td>{email.companyName}</td>
-                          <td>{email.emailAddress}</td>
-                          <td>{email.subject}</td>
-                          <td>{email.dateSent}</td>
-                          <td>{email.followUpDate || "Not set"}</td>
-                          <td>
-                            <span className={`status-badge ${email.status.toLowerCase().replace(" ","-")}`}>
-                              {email.status}
-                            </span>
-                          </td>
-                          <td>
-                            <div className="action-buttons">
-                              {userRole === "admin" && (
-                                <>
-                                  <button
-                                    className="edit-btn"
-                                    onClick={() => handleEdit(email)}
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    className="delete-btn"
-                                    onClick={() => handleDelete(email.id)}
-                                  >
-                                    Delete
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </td>
+                  <div className="table-responsive">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Company</th>
+                          <th>Email</th>
+                          <th>Subject</th>
+                          <th>Date</th>
+                          <th>Follow-up Date</th>
+                          <th>Status</th>
+                          <th className="action-column">Action</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+
+                      <tbody>
+                        {sortedEmails.map((email) => (
+                          <tr key={email.id}>
+                            <td>{email.companyName}</td>
+                            <td>{email.emailAddress}</td>
+                            <td>{email.subject}</td>
+                            <td>{email.dateSent}</td>
+                            <td>{email.followUpDate || "Not set"}</td>
+                            <td>
+                              <span className={`status-badge ${email.status.toLowerCase().replace(" ","-")}`}>
+                                {email.status}
+                              </span>
+                            </td>
+                            <td className="action-column">
+                              <div className="action-buttons">
+                                {userRole === "admin" && (
+                                  <>
+                                    <button
+                                      className="edit-btn"
+                                      onClick={() => handleEdit(email)}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      className="delete-btn"
+                                      onClick={() => handleDelete(email.id)}
+                                    >
+                                      Delete
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
 
               </section>

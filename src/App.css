@@ -184,18 +184,19 @@
 .action-buttons {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   flex-wrap: nowrap;
 }
 
 .action-buttons button {
-  flex: 0 0 65px;
-  width: 65px;
+  flex: 0 0 48px;
+  width: 48px;
   padding: 7px 0;
   border: none;
   border-radius: 5px;
   color: white;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
   height: 30px;
   box-sizing: border-box;
@@ -301,6 +302,15 @@
     width: 100%;
     padding: 20px;
   }
+  .email-form-section {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .table-responsive {
+    max-width: 100%;
+  }
 }
 
 table th:nth-child(4),
@@ -379,4 +389,31 @@ table td:nth-child(5) {
 
 .logout-btn:active {
   transform: scale(0.98);
+}
+.action-column {
+  width: 140px;
+  min-width: 140px;
+  white-space: nowrap;
+  padding: 10px 6px !important;
+}
+.email-form-section th:nth-child(6),
+.email-form-section td:nth-child(6) {
+  padding-right: 0px;
+  padding-left: 7px;
+  width: 130px;
+}
+
+.email-form-section th:nth-child(7),
+.email-form-section td:nth-child(7) {
+  padding-left: 0px;
+  width: 135px;
+}
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive table {
+  min-width: 1000px;
 }
